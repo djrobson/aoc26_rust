@@ -10,8 +10,8 @@ enum Cmd {
     Bksp,
 }
 
-fn process_command(cmd: &Cmd, state: &String) -> String {
-    match cmd {
+fn process_command(cmd: &Cmd, state: &String) -> Option<String> {
+    let new_num = match cmd {
         Cmd::Append(n) => {
             if state == "0" {
                 n.to_string()
@@ -32,6 +32,11 @@ fn process_command(cmd: &Cmd, state: &String) -> String {
         } else {
             "0".to_string()
         },
+    };
+    if new_num.len() < 5 {
+        Some(new_num)
+    } else {
+        None
     }
 }
 
@@ -63,20 +68,70 @@ pub fn part_one(input: &str) -> Option<usize> {
         let mut seen_this_round: HashSet<String> = HashSet::new();
         for seen in &seen_ever {
             for cmd in &commands {
-                let new_num = process_command(cmd, seen);
-                seen_this_round.insert(new_num);
+                if let Some(new_num) = process_command(cmd, seen) {
+                    seen_this_round.insert(new_num);
+                }
             }
         }
+
+        let mut unique_seen = false;
         for seen in seen_this_round {
-            seen_ever.insert(seen);
+            if !seen_ever.contains(&seen) {
+                seen_ever.insert(seen);
+                unique_seen = true;
+            }
+        }
+        if !unique_seen {
+            break;
         }
     }
 
     Some(seen_ever.iter().map(|s| s.parse::<usize>().unwrap()).sum())
 }
 
-pub fn part_two(_input: &str) -> Option<u64> {
-    None
+pub fn part_two(input: &str) -> Option<usize> {
+    
+    let mut commands: Vec<Cmd> = Vec::new();
+    let max_rounds = 3;
+    for cmd in input.split_ascii_whitespace() {
+
+        let sub_cmd = &cmd[1..cmd.len()-1];
+        let c = match sub_cmd {
+            "bksp" => Cmd::Bksp,
+            "oct" => Cmd::Octal,
+            s if s.contains('*') => Cmd::Mult(s.bytes().nth(1).unwrap() - b'0'),
+            s if s.contains('/') => Cmd::Div(s.bytes().nth(1).unwrap() - b'0'),
+            s if s.contains('>') => Cmd::Replace(s.bytes().nth(0).unwrap() - b'0',
+                                                    s.bytes().nth(3).unwrap() - b'0'),
+            s => Cmd::Append(s.bytes().nth(0).unwrap() - b'0'),
+        };
+        commands.push(c);
+    }
+
+    let mut seen_ever: HashSet<String> = HashSet::new();
+    seen_ever.insert("0".to_string());
+
+    let mut unique_seen = true;
+    while unique_seen {
+        let mut seen_this_round: HashSet<String> = HashSet::new();
+        for seen in &seen_ever {
+            for cmd in &commands {
+                if let Some(new_num) = process_command(cmd, seen) {
+                    seen_this_round.insert(new_num);
+                }
+            }
+        }
+
+        unique_seen = false;
+        for seen in seen_this_round {
+            if !seen_ever.contains(&seen) {
+                seen_ever.insert(seen);
+                unique_seen = true;
+            }
+        }
+    }
+
+    Some(seen_ever.iter().map(|s| s.parse::<usize>().unwrap()).sum())
 }
 
 #[cfg(test)]
@@ -92,6 +147,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(35332647));
     }
 }
