@@ -92,7 +92,6 @@ pub fn part_one(input: &str) -> Option<usize> {
 pub fn part_two(input: &str) -> Option<usize> {
     
     let mut commands: Vec<Cmd> = Vec::new();
-    let max_rounds = 3;
     for cmd in input.split_ascii_whitespace() {
 
         let sub_cmd = &cmd[1..cmd.len()-1];

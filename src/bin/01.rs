@@ -5,7 +5,7 @@ pub fn part_one(input: &str) -> Option<u64> {
     let mut counts: HashMap<u64, u64> = HashMap::new();
 
     for num in input.trim().lines() {
-        let mut n: u64 = num.parse().ok()?;
+        let n: u64 = num.parse().ok()?;
         if counts.contains_key(&n) {
             counts.insert(n, counts.get(&n).unwrap()+1);
         } else {
@@ -17,7 +17,7 @@ pub fn part_one(input: &str) -> Option<u64> {
     sorted_list.sort_by_key(|a| a.1);
     sorted_list.reverse();
     println!("{:?}", sorted_list);
-    let product = sorted_list.iter().take(3).map(|(a,b)| *a).product();
+    let product = sorted_list.iter().take(3).map(|(a,_b)| *a).product();
     Some( product)
 }
 
@@ -25,7 +25,7 @@ pub fn part_two(input: &str) -> Option<u64> {
     let mut counts: HashMap<u64, u64> = HashMap::new();
 
     for num in input.trim().lines() {
-        let mut n: u64 = num.parse().ok()?;
+        let n: u64 = num.parse().ok()?;
         if counts.contains_key(&n) {
             counts.insert(n, counts.get(&n).unwrap()+1);
         } else {
@@ -35,7 +35,7 @@ pub fn part_two(input: &str) -> Option<u64> {
 
     let mut sorted_list = counts.iter().collect::<Vec<(&u64,&u64)>>();
     sorted_list.sort_by_key(|a| a.1);
-    let product = sorted_list.iter().take(3).map(|(a,b)| *a).product();
+    let product = sorted_list.iter().take(3).map(|(a,_b)| *a).product();
     Some( product)
 }
 
