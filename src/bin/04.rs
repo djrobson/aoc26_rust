@@ -1,96 +1,42 @@
 advent_of_code::solution!(4);
 use std::collections::HashMap;
 
-enum Check {
-    Match,
-    Fail,
-    Unknown,
-}
+fn get_min_length_for_code(code: &Vec<u8>) -> usize {
+    let mut worked;
+    for l in 1..=code.len() {
+        // start with a wild pattern at each length
+        let mut this_pattern: Vec<u8> = [b'?'].to_vec().repeat(l);
+        worked = true;
 
-fn is_match(code: &Vec<u8>, check: &Vec<u8>)-> Check {
-    // check for a match
-    let mut all_check = true;
-    let mut matched_question = false;
-    let mut matched_prefix = false;
+        for code_offset in 0..code.len() {
+            let cursor = code_offset % this_pattern.len();
+            let potential = this_pattern[cursor];
+            let expected = code[code_offset];
 
-    if check.len() == 0 {
-        return Check::Unknown;
-    }
-    for offset in 0..code.len() {
-
-        if code[offset] == b'?' {
-            matched_question = true;
-            continue;
-        }
-        if check[offset % check.len()] != code[offset]
-        {
-            if offset >= check.len() {
-                matched_prefix = true;
+            if potential == expected || expected == b'?' {
+                // we needed a value and we had it
+                continue;
             }
-            all_check = false;
+
+            if expected != b'?' { 
+                // we need a concrete value
+                if potential == b'?' {
+                    // we were still free, so set it
+                    this_pattern[cursor] = expected;
+                    continue
+                }
+            }
+            worked=false;
             break;
         }
-    }
-
-    if all_check{
-        return Check::Match;
-    }
-    if matched_question || matched_prefix {
-        return Check::Unknown;
-    }
-
-    Check::Fail
-}
-
-fn get_min_length_for_code(code: &Vec<u8>) -> usize {
-    let mut min_len = code.len();
-    // start with all 1 byte colors
-    let mut possible: Vec<Vec<u8>> = Vec::new();
-
-    possible.push(Vec::new());
-
-    while !possible.is_empty() {
-        let check = possible.pop().unwrap();
-        if check.len() >= min_len {
-            continue
-        }
-        // check repeated pattern
-        match is_match(code, &check) {
-            Check::Match => {
-                if check.len() < min_len {
-                    min_len = check.len()
-                }
-            },
-            Check::Fail => continue,
-            Check::Unknown => {
-                if code[check.len()] == b'?' {
-                    let mut r = check.clone();
-                    r.push(b'r');
-                    possible.push(r);
-                    let mut o = check.clone();
-                    o.push(b'o');
-                    possible.push(o);
-                    let mut y = check.clone();
-                    y.push(b'y');
-                    possible.push(y);
-                    let mut g = check.clone();
-                    g.push(b'g');
-                    possible.push(g);
-                    let mut b = check.clone();
-                    b.push(b'b');
-                    possible.push(b);
-                    let mut v = check.clone();
-                    v.push(b'v');
-                    possible.push(v);
-                } else {
-                    let mut n:Vec<u8> = check.clone();
-                    n.push(*code.get(check.len()).unwrap());
-                    possible.push(n);
-                }
-            }
+        if worked {
+            // we made it through the whole loop at this length
+            return l;
         }
     }
-    min_len
+
+    // nothing worked, so default to the full length
+    code.len()
 }
 
 pub fn part_one(input: &str) -> Option<usize> {
@@ -101,6 +47,7 @@ pub fn part_one(input: &str) -> Option<usize> {
         let line_codes:Vec<u8> = line.bytes().collect();
         codes.push(line_codes);
     }
+
     let mut already_checked: HashMap<Vec<u8>,usize> = HashMap::new();
     for code in codes {
         if already_checked.contains_key(&code) {
@@ -116,8 +63,14 @@ pub fn part_one(input: &str) -> Option<usize> {
     Some(count)
 }
 
-pub fn part_two(_input: &str) -> Option<usize> {
-    None
+pub fn part_two(input: &str) -> Option<usize> {
+    let mut codes: Vec<u8> = Vec::new();
+
+    for line in input.trim().lines() {
+        let  line_codes:Vec<u8> = line.bytes().collect();
+        codes.append(&mut line_codes.clone());
+    }
+    Some(get_min_length_for_code(&codes))
 }
 
 #[cfg(test)]
@@ -142,7 +95,7 @@ mod tests {
     #[test]
     fn test_part_one_4() {
         let result = part_one("??bg?v??");
-        assert_eq!(result, Some(3));
+        assert_eq!(result, Some(4));
     }
     #[test]
     fn test_part_one_5() {
@@ -157,7 +110,7 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        let result = part_two("");
-        assert_eq!(result, None);
+        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
+        assert_eq!(result, Some(16));
     }
 }
